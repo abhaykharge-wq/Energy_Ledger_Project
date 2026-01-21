@@ -1,0 +1,41 @@
+{
+  "_format": "hh-sol-cache-2",
+  "files": {
+    "C:\\Users\\Home\\OneDrive\\Desktop\\MAIN_EL_FINAL\\blockchain\\contracts\\DeviceRegistry.sol": {
+      "lastModificationDate": 1768652533598,
+      "contentHash": "527ec4f05a1641df263731c06cf0b85d",
+      "sourceName": "contracts/DeviceRegistry.sol",
+      "solcConfig": {
+        "version": "0.8.28",
+        "settings": {
+          "evmVersion": "paris",
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.28"
+      ],
+      "artifacts": [
+        "DeviceRegistry"
+      ]
+    }
+  }
+}

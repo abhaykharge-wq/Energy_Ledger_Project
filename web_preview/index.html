@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure IoT Registry (Preview)</title>
+    <style>
+        :root {
+            --primary: #1A237E;
+            --accent-blue: #448AFF;
+            --accent-green: #00E676;
+            --accent-orange: #FF9800;
+            --accent-purple: #D500F9;
+            --bg: #121212;
+            --card-bg: #1E1E1E;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Mobile Simulation Container */
+        .app-container {
+            width: 375px;
+            height: 812px;
+            background-color: #000;
+            border: 12px solid #333;
+            border-radius: 40px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+            margin-top: 20px;
+        }
+
+        .header {
+            background-color: var(--primary);
+            padding: 40px 20px 20px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .back-btn {
+            position: absolute;
+            left: 20px;
+            cursor: pointer;
+            font-size: 24px;
+            display: none;
+            /* Hidden on home */
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        /* Dashboard Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 25px 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .card-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        /* Form Elements */
+        input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #444;
+            background: #222;
+            color: white;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            color: white;
+            transition: opacity 0.2s;
+        }
+
+        button:active {
+            opacity: 0.8;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-blue);
+        }
+
+        .btn-verify {
+            background-color: var(--accent-green);
+            color: black;
+        }
+
+        .btn-attack {
+            background-color: #F44336;
+            margin-bottom: 10px;
+        }
+
+        .btn-clone {
+            background-color: var(--accent-orange);
+            color: black;
+        }
+
+        .status-msg {
+            margin-top: 20px;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            word-wrap: break-word;
+            font-size: 14px;
+        }
+
+        .success {
+            color: #00E676;
+            background: rgba(0, 230, 118, 0.1);
+        }
+
+        .error {
+            color: #FF5252;
+            background: rgba(255, 82, 82, 0.1);
+        }
+
+        /* Logger */
+        .console {
+            background: #000;
+            color: #00E676;
+            font-family: monospace;
+            padding: 10px;
+            border-radius: 8px;
+            height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            margin-top: 20px;
+            border: 1px solid #333;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <span class="back-btn" onclick="goHome()">&#8592;</span>
+            <span id="header-title">Secure IoT Registry</span>
+        </div>
+
+        <!-- Screens -->
+        <div class="content" id="screen-content">
+            <!-- Home (Injected by JS) -->
+        </div>
+    </div>
+
+    <script>
+        // UPDATED: Automatically uses the IP of wherever the page is loaded from
+        const API_URL = window.location.origin;
+
+        // Navigation
+        const screens = {
+            home: `
+                <div class="grid">
+                    <div class="card" onclick="nav('register')">
+                        <span class="card-icon" style="color: #448AFF">➕</span>
+                        <div class="card-title">Register Device</div>
+                    </div>
+                    <div class="card" onclick="nav('verify')">
+                        <span class="card-icon" style="color: #00E676">🛡️</span>
+                        <div class="card-title">Verify Device</div>
+                    </div>
+                    <div class="card" onclick="nav('attack')">
+                        <span class="card-icon" style="color: #FF9800">⚠️</span>
+                        <div class="card-title">Attack Sim</div>
+                    </div>
+                    <div class="card" onclick="nav('logs')">
+                        <span class="card-icon" style="color: #D500F9">📝</span>
+                        <div class="card-title">Audit Logs</div>
+                    </div>
+                    <div class="card" onclick="nav('revoke')" style="background: rgba(244, 67, 54, 0.1); border-color: rgba(244, 67, 54, 0.3)">
+                        <span class="card-icon" style="color: #F44336; font-size:24px; margin-bottom:5px">🚫</span>
+                        <div class="card-title" style="color: #FF5252">Revoke</div>
+                    </div>
+                    <div class="card" onclick="nav('registry')" style="background: rgba(33, 150, 243, 0.1); border-color: rgba(33, 150, 243, 0.3)">
+                        <span class="card-icon" style="color: #2196F3; font-size:24px; margin-bottom:5px">📋</span>
+                        <div class="card-title" style="color: #64B5F6">All Devices</div>
+                    </div>
+                </div>
+                
+                <!-- Live Ticker -->
+                <div style="margin-top: 25px; background: rgba(255,255,255,0.03); border-radius: 12px; padding: 15px; border: 1px solid rgba(255,255,255,0.05);">
+                    <div style="font-size: 13px; font-weight: bold; color: #aaa; margin-bottom: 10px; text-transform:uppercase; letter-spacing:1px;">
+                        ⚡ Live Blockchain Activity
+                    </div>
+                    <div id="tx-ticker" style="font-family: monospace; font-size: 11px; color: #448AFF; height: 100px; overflow-y: hidden; position: relative;">
+                        <!-- JS will populate this -->
+                        <div style="color: #666">Listening for blocks...</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; text-align: center; color: #666; font-size: 12px;">
+                    Simulated Android View<br>Connected to Hardhat Node
+                </div>
+            `,
+            register: `
+                <h2 style="margin-top:0">Register New Device</h2>
+                <p style="color:#aaa; font-size:14px; margin-bottom: 30px;">Identities are immutably stored on the Ethereum blockchain.</p>
+                
+                <input type="text" id="dev-id-input" placeholder="Device Signature (e.g. SENSOR_8841)">
+                <input type="text" id="dev-type-input" placeholder="Device Type (e.g. Camera, Sensor, Thermostat)">
+                
+                <button class="btn-primary" onclick="rpcRegister()">Register Device</button>
+                <div id="reg-status" class="status-msg" style="display:none"></div>
+            `,
+            verify: `
+                <div style="text-align: center; padding-top: 20px;">
+                    <div style="font-size: 60px; margin-bottom: 20px;">🔒</div>
+                    <h2>Verify Integrity</h2>
+                    <p style="color:#aaa; font-size:14px; margin-bottom: 20px;">Enter a Device Signature to check if it represents a valid, registered device.</p>
+                    
+                    <input type="text" id="verify-id-input" placeholder="Enter Device Signature to Verify">
+                    
+                    <button class="btn-verify" onclick="rpcVerify()" style="margin-top: 10px;">Check Status</button>
+                    <div id="verify-status" class="status-msg" style="display:none"></div>
+                </div>
+            `,
+            attack: `
+                <h2 style="color: #F44336">Cyber-Attack Lab</h2>
+                <p style="color:#aaa; font-size:14px;">Simulate an access attempt. If the device is NOT registered, the blockchain will detect and log the intrusion.</p>
+                
+                <input type="text" id="attack-id-input" placeholder="Enter Target Device Signature">
+                
+                <button class="btn-attack" onclick="rpcSimulateAccess()" style="background-color: #D32F2F;">Attempt Access</button>
+
+                <div class="console" id="attack-console">
+                    > Waiting for simulation...<br>
+                </div>
+            `,
+            logs: `
+                <div style="display:flex; justify-content:space-between; align-items:center">
+                    <h2>Audit Trail</h2>
+                    <div>
+                        <button onclick="rpcGetLogs()" style="width:auto; padding:8px 12px; font-size:12px; background:#444">🔄</button>
+                        <button onclick="clearLogView()" style="width:auto; padding:8px 12px; font-size:12px; background:#444">🗑️</button>
+                    </div>
+                </div>
+                
+                <div style="background: #1a1a1a; padding: 15px; border-radius: 15px; margin-bottom: 20px;">
+                    <canvas id="threatChart"></canvas>
+                </div>
+                
+                <div id="logs-list">
+                    <p>Loading blockchain logs...</p>
+                </div>
+            `,
+            registry: `
+                <h2>Device Registry</h2>
+                
+                <!-- Lockdown Control Area -->
+                <div id="lockdown-status"></div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px">
+                    <p style="color:#aaa; font-size:14px; margin:0">Total registered devices on-chain.</p>
+                    <button onclick="rpcGetDevices()" style="width:auto; padding:6px 10px; font-size:12px;">Refresh</button>
+                </div>
+                <div id="device-list">
+                    <p>Fetching data...</p>
+                </div>
+            `,
+            revoke: `
+                <h2 style="color: #FF5252">Revoke Device</h2>
+                <p style="color:#aaa; font-size:14px; margin-bottom: 30px;">Permanently ban a compromised device from the network. This action is irreversible.</p>
+                
+                <input type="text" id="revoke-id-input" placeholder="Device Signature (e.g. LOST-PHONE-1)">
+                
+                <button class="btn-attack" onclick="rpcRevoke()" style="background-color: #333; border: 1px solid #FF5252; color: #FF5252">🚫 Execute Revocation</button>
+                <div id="revoke-status" class="status-msg" style="display:none"></div>
+            `
+        };
+
+        function nav(screenName) {
+            const content = document.getElementById('screen-content');
+            const title = document.getElementById('header-title');
+            const backBtn = document.querySelector('.back-btn');
+
+            content.innerHTML = screens[screenName];
+
+            if (screenName === 'home') {
+                title.innerText = "Secure IoT Registry";
+                backBtn.style.display = "none";
+            } else {
+                backBtn.style.display = "block";
+                title.innerText = screenName.charAt(0).toUpperCase() + screenName.slice(1);
+                // Load logs if opening logs screen
+                if (screenName === 'logs') rpcGetLogs();
+                // Load devices if opening registry
+                if (screenName === 'registry') rpcGetDevices();
+            }
+        }
+
+        function goHome() { nav('home'); }
+
+        // Initial Load
+        nav('home');
+
+        /* --- API INTERACTION --- */
+
+        // Use a browser-generated ID for this session initially, can be overwritten by manual register
+        let SESSION_DEVICE_ID = "BROWSER_DEVICE_" + Math.floor(Math.random() * 10000);
+
+        // Global Transaction History (In-memory)
+        const recentTxs = [];
+
+        function addTx(hash, type) {
+            const time = new Date().toLocaleTimeString();
+            recentTxs.unshift({ hash, type, time });
+            updateTicker();
+        }
+
+        function updateTicker() {
+            const el = document.getElementById('tx-ticker');
+            if (!el) return; // Only if on home screen
+
+            el.innerHTML = recentTxs.slice(0, 5).map(tx => `
+                <div style="margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px;">
+                    <span style="color: #00E676; font-weight:bold">[${tx.type}]</span> 
+                    <span style="color: #ccc">${tx.hash.substring(0, 18)}...</span>
+                    <span style="float:right; color:#666">${tx.time}</span>
+                </div>
+            `).join('');
+        }
+
+        // Ensure ticker updates when navigating back to home
+        const originalNav = nav;
+        nav = function (screen) {
+            originalNav(screen);
+            if (screen === 'home') setTimeout(updateTicker, 100);
+        }
+
+        async function rpcRegister() {
+            const manualId = document.getElementById('dev-id-input').value;
+            const manualType = document.getElementById('dev-type-input').value || "Generic Device";
+
+            const statusFn = (msg, isErr) => {
+                const el = document.getElementById('reg-status');
+                el.style.display = 'block';
+                el.innerText = msg;
+                el.className = 'status-msg ' + (isErr ? 'error' : 'success');
+            };
+
+            if (!manualId) return statusFn("Please enter a Device ID", true);
+
+            // UPDATE SESSION ID to match what was typed
+            SESSION_DEVICE_ID = manualId;
+
+            statusFn("Processing Blockchain Transaction...", false);
+
+            try {
+                // Send both ID and Type (Manufacturer)
+                const res = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deviceId: manualId, manufacturer: manualType })
+                });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+
+                addTx(data.txHash, "REG"); // Add to ticker
+
+                statusFn(`Successfully Registered!\nTx: ${data.txHash.substring(0, 20)}...`, false);
+            } catch (e) {
+                statusFn(`Error: ${e.message}`, true);
+            }
+        }
+
+        async function rpcRevoke() {
+            const manualId = document.getElementById('revoke-id-input').value;
+            const statusFn = (msg, isErr) => {
+                const el = document.getElementById('revoke-status');
+                el.style.display = 'block';
+                el.innerText = msg;
+                el.className = 'status-msg ' + (isErr ? 'error' : 'success');
+            };
+
+            if (!manualId) return statusFn("Enter Device ID", true);
+
+            statusFn("Revoking identity on Blockchain...", false);
+
+            try {
+                const res = await fetch(`${API_URL}/revoke`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deviceId: manualId })
+                });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+
+                addTx(data.txHash, "BAN"); // Add to ticker
+                statusFn(`Device PERMANENTLY Revoked.\nTx: ${data.txHash.substring(0, 15)}...`, true); // True for red color
+            } catch (e) {
+                statusFn(`Error: ${e.message}`, true);
+            }
+        }
+
+        async function rpcVerify() {
+            const manualId = document.getElementById('verify-id-input').value;
+            const statusFn = (msg, isVerified) => {
+                const el = document.getElementById('verify-status');
+                el.style.display = 'block';
+                el.innerHTML = isVerified
+                    ? `<span style="font-size:40px">✅</span><br>Verified Device`
+                    : `<span style="font-size:40px">❌</span><br>${msg}`;
+                el.className = 'status-msg ' + (isVerified ? 'success' : 'error');
+            };
+
+            if (!manualId) {
+                statusFn("Please enter a Device ID", false);
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deviceId: manualId })
+                });
+                const data = await res.json();
+                if (data.isVerified) {
+                    statusFn("Verified", true);
+                } else {
+                    statusFn("Device Not Found in Registry", false);
+                }
+            } catch (e) {
+                statusFn("Connection Error", false);
+            }
+        }
+
+        async function rpcSimulateAccess() {
+            const idInput = document.getElementById('attack-id-input').value;
+            const consoleEl = document.getElementById('attack-console');
+
+            if (!idInput) {
+                consoleEl.innerHTML += `> Error: Enter a Device Signature.<br>`;
+                return;
+            }
+
+            const log = (msg, color) => consoleEl.innerHTML += `<span style="color:${color || '#00E676'}">> ${msg}</span><br>`;
+
+            log(`Checking signature: ${idInput}...`, 'white');
+
+            // 1. Check if Valid first
+            try {
+                const verRes = await fetch(`${API_URL}/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deviceId: idInput })
+                });
+                const verData = await verRes.json();
+
+                if (verData.isVerified) {
+                    // VALID DEVICE
+                    log(`Identity Confirmed. Device is REGISTERED.`, '#00E676');
+
+                    // NEW: Log SUCCESS to Blockchain Audit Trail
+                    log(`Logging authorized access event to Blockchain...`, '#00E676');
+                    const authRes = await fetch(`${API_URL}/simulate-attack`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            deviceId: idInput,
+                            reason: "Authorized Access - Verification Success"
+                        })
+                    });
+                    const authData = await authRes.json();
+                    if (authData.success) addTx(authData.txHash, "AUTH"); // Add to ticker
+
+                    log(`Access Granted.`, '#00E676');
+                } else {
+                    // INVALID DEVICE - ATTACK
+                    log(`Identity Check FAILED. Unregistered Signature.`, '#FF5252');
+                    log(`Cyber-Attack Detected! Logging detection event to Blockchain...`, '#FF9800');
+
+                    // 2. Log the failure as an attack
+                    const attRes = await fetch(`${API_URL}/simulate-attack`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            deviceId: idInput,
+                            reason: "Unauthorized Access - Unregistered Signature"
+                        })
+                    });
+                    const attData = await attRes.json();
+
+                    if (attData.success) {
+                        addTx(attData.txHash, "ATK"); // Add to ticker
+                        log(`IMMUTABLE LOG CREATED.`, '#FF5252');
+                        log(`Tx Hash: ${attData.txHash.substring(0, 12)}...`, '#FF5252');
+                    }
+                }
+            } catch (e) {
+                log(`System Error: ${e.message}`, 'red');
+            }
+        }
+
+        function clearLogView() {
+            document.getElementById('logs-list').innerHTML = "<p style='text-align:center;color:#666'>Log view cleared (Blockchain history remains).</p>";
+        }
+
+        let myChart = null;
+
+        async function rpcGetLogs() {
+            const list = document.getElementById('logs-list');
+
+            try {
+                const res = await fetch(`${API_URL}/logs`);
+                const logs = await res.json();
+
+                // Analytics Logic
+                const total = logs.length;
+                let valid = 0;
+                let attacks = 0;
+                logs.forEach(l => {
+                    if (l.reason.includes("Authorized") || l.reason.includes("Success")) valid++;
+                    else attacks++;
+                });
+
+                // Update Chart
+                const ctx = document.getElementById('threatChart');
+                if (ctx) {
+                    if (myChart) myChart.destroy();
+                    myChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Secure Access', 'Cyber Attacks'],
+                            datasets: [{
+                                data: [valid, attacks],
+                                backgroundColor: ['#00E676', '#FF5252'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { position: 'bottom', labels: { color: 'white' } },
+                                title: { display: true, text: 'Live Threat Intelligence', color: 'white' }
+                            }
+                        }
+                    });
+                }
+
+                if (logs.length === 0) {
+                    list.innerHTML = "<p style='text-align:center;color:#666'>No activity recorded yet.</p>";
+                    return;
+                }
+
+                // Backend sends logs Newest -> Oldest, so no need to reverse here unless we want to change order
+                list.innerHTML = logs.map(l => {
+                    // Start of list item - Check if reason contains "Authorized" or "Success" to determine color
+                    const isSuccess = l.reason.includes("Authorized") || l.reason.includes("Success");
+                    const color = isSuccess ? "#00E676" : "#FF5252";
+
+                    return `
+                    <div class="log-item" style="border-left-color: ${color}">
+                        <div style="font-weight:bold; color: ${color}; margin-bottom:4px">${l.reason}</div>
+                        
+                        <div style="display:flex; justify-content:space-between; margin-bottom:2px">
+                             <span style="color:white; font-weight:600">${l.deviceName}</span>
+                             <span style="color:#aaa; font-size:11px">${l.timestamp}</span>
+                        </div>
+                        
+                        <div style="font-size: 11px; color: #666; font-family:monospace">Sig: ${l.deviceId}</div>
+                    </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                list.innerHTML = "Error fetching logs " + e;
+            }
+        }
+        async function rpcGetDevices() {
+            const list = document.getElementById('device-list');
+            const statusDiv = document.getElementById('lockdown-status');
+
+            try {
+                const res = await fetch(`${API_URL}/devices`);
+                const data = await res.json();
+
+                // Handle new response format { devices: [], isPaused: bool }
+                const devices = data.devices || [];
+                const isPaused = data.isPaused || false;
+
+                // Render Lockdown UI
+                if (statusDiv) {
+                    if (isPaused) {
+                        statusDiv.innerHTML = `
+                            <div style="background:#FF5252; color:white; padding:15px; border-radius:8px; text-align:center; margin-bottom:20px; border:2px solid white">
+                                <h3 style="margin:0">⚠️ SYSTEM LOCKDOWN ACTIVE</h3>
+                                <p style="margin:5px 0 10px 0; font-size:12px">All Registration & Revocation logic is FROZEN.</p>
+                                <button onclick="rpcToggleLockdown(false)" style="background:white; color:#FF5252; border:none; padding:8px 16px; font-weight:bold; cursor:pointer">UNLOCK SYSTEM</button>
+                            </div>
+                        `;
+                    } else {
+                        statusDiv.innerHTML = `
+                            <div style="background:rgba(0,230,118,0.1); border:1px solid #00E676; padding:10px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; margin-bottom:20px">
+                                <div>
+                                    <strong style="color:#00E676">System Operational</strong>
+                                    <div style="font-size:11px; color:#aaa">Smart Contract is accepting transactions.</div>
+                                </div>
+                                <button onclick="rpcToggleLockdown(true)" style="background:#333; border:1px solid #FF5252; color:#FF5252; padding:6px 12px; font-size:11px; cursor:pointer">INITIATE LOCKDOWN</button>
+                            </div>
+                        `;
+                    }
+                }
+
+                if (devices.length === 0) {
+                    list.innerHTML = "<p style='text-align:center;color:#666'>No devices found in registry.</p>";
+                    return;
+                }
+
+                list.innerHTML = devices.map(d => {
+                    const statusColor = d.isRevoked ? '#F44336' : '#00E676';
+                    const statusText = d.isRevoked ? 'REVOKED' : 'ACTIVE';
+
+                    return `
+                    <div class="log-item" style="border-left-color: ${statusColor}">
+                        <div style="display:flex; justify-content:space-between;">
+                            <span style="font-weight:bold; color:white">${d.manufacturer}</span>
+                            <span style="font-size:10px; background:${statusColor}; color:black; padding:2px 6px; border-radius:4px; font-weight:bold">${statusText}</span>
+                        </div>
+                        <div style="font-size: 11px; color: #888; margin-top:4px; font-family:monospace">ID: ${d.deviceId}</div>
+                        <div style="font-size: 10px; color: #666; margin-top:2px">Reg: ${d.registeredAt}</div>
+                    </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                list.innerHTML = "Error fetching devices.";
+            }
+        }
+
+        async function rpcToggleLockdown(newStatus) {
+            try {
+                if (newStatus && !confirm("⚠️ EMERGENCY ACTION ⚠️\\n\\nAre you sure you want to FREEZE the entire Smart Contract?\\nNo new devices can be registered.")) return;
+
+                const res = await fetch(`${API_URL}/lockdown`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    addTx(data.txHash, newStatus ? "LOCK" : "OPEN");
+                    rpcGetDevices(); // Refresh UI
+                }
+            } catch (e) {
+                alert("Error: " + e.message);
+            }
+        }
+    </script>
+</body>
+
+</html>
